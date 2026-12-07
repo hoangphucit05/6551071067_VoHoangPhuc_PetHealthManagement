@@ -36,3 +36,11 @@ appsettings.*.local.json
 .DS_Store
 Thumbs.db
 
+# Local form images/assets - keep available locally, do not upload to GitHub
+PetHealthManagement/PetHealthManagement/anh_form/
+
+# Local AI agent instructions & session logs - keep available locally, do not upload to GitHub
+/AGENTS.md
+/SESSION_LOG.md
+
+

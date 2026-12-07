@@ -1,3 +1,5 @@
+using PetHealthManagement.Forms.SystemForms;
+
 namespace PetHealthManagement
 {
     internal static class Program
@@ -8,10 +10,24 @@ namespace PetHealthManagement
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+
+            while (true)
+            {
+                using var loginForm = new frmLogin();
+                if (loginForm.ShowDialog() != DialogResult.OK)
+                {
+                    break;
+                }
+
+                using var mainForm = new frmMain();
+                Application.Run(mainForm);
+
+                if (!mainForm.IsLoggedOut)
+                {
+                    break;
+                }
+            }
         }
     }
 }
