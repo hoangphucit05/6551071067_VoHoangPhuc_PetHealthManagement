@@ -96,20 +96,20 @@ namespace PetHealthManagement.Forms.InventoryForms
             txtSearch.Location = new Point(510, 20);
             txtSearch.PlaceholderText = "Tìm mã hoặc tên thuốc...";
             txtSearch.Size = new Size(210, 25);
-            txtSearch.TextChanged += (_, _) => BindGrid();
+            txtSearch.TextChanged += FilterChanged;
 
             cboCategoryFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             cboCategoryFilter.DropDownStyle = ComboBoxStyle.DropDownList;
             cboCategoryFilter.Font = new Font("Segoe UI", 9.5F);
             cboCategoryFilter.Location = new Point(730, 20);
             cboCategoryFilter.Size = new Size(146, 24);
-            cboCategoryFilter.SelectedIndexChanged += (_, _) => BindGrid();
+            cboCategoryFilter.SelectedIndexChanged += FilterChanged;
 
             btnAddNew.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnAddNew.Location = new Point(886, 18);
             btnAddNew.Size = new Size(122, 29);
             btnAddNew.Text = "+ Thêm thuốc";
-            btnAddNew.Click += (_, _) => PrepareNewEntry();
+            btnAddNew.Click += btnAddNew_Click;
 
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);
             pnlBody.Controls.Add(splitMain);

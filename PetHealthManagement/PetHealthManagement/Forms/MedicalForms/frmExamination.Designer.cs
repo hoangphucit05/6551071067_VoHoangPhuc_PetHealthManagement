@@ -286,7 +286,7 @@ namespace PetHealthManagement.Forms.MedicalForms
             btnReset.Location = new Point(220, 456);
             btnReset.Size = new Size(120, 36);
             btnReset.Text = "Làm mới phiếu";
-            btnReset.Click += (_, _) => PrepareNewExam();
+            btnReset.Click += btnReset_Click;
 
             errProvider.ContainerControl = this;
 

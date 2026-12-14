@@ -76,13 +76,13 @@ namespace PetHealthManagement.Forms.InventoryForms
             txtSearch.Location = new Point(620, 20);
             txtSearch.PlaceholderText = "Tìm mã hoặc tên danh mục...";
             txtSearch.Size = new Size(256, 25);
-            txtSearch.TextChanged += (_, _) => BindGrid();
+            txtSearch.TextChanged += FilterChanged;
 
             btnAddNew.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnAddNew.Location = new Point(886, 18);
             btnAddNew.Size = new Size(122, 29);
             btnAddNew.Text = "+ Thêm mới";
-            btnAddNew.Click += (_, _) => PrepareNewEntry();
+            btnAddNew.Click += btnAddNew_Click;
 
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);
             pnlBody.Controls.Add(splitMain);

@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using PetHealthManagement.Data;
 using PetHealthManagement.Models;
 using PetHealthManagement.Theme;
 
@@ -6,7 +7,10 @@ namespace PetHealthManagement.Forms.CustomerForms
 {
     public partial class frmPet : Form
     {
+        private readonly PetRepository _repository = new();
+        private readonly OwnerRepository _ownerRepository = new();
         private bool _isLoadingGrid;
+
         public event Action<string>? OpenPetDetailRequested;
 
         public frmPet()
@@ -39,30 +43,19 @@ namespace PetHealthManagement.Forms.CustomerForms
         private void LoadOwnersCombo()
         {
             cboOwner.DataSource = null;
-            cboOwner.DataSource = SampleDataStore.Owners.ToList();
+            cboOwner.DataSource = _ownerRepository.GetAll().ToList();
             cboOwner.DisplayMember = nameof(OwnerModel.FullName);
             cboOwner.ValueMember = nameof(OwnerModel.Id);
         }
 
-        private void FilterChanged(object? sender, EventArgs e)
-        {
-            BindGrid();
-        }
+        private void FilterChanged(object? sender, EventArgs e) => BindGrid();
 
         private void BindGrid()
         {
             _isLoadingGrid = true;
             string keyword = txtSearch.Text.Trim();
             string species = cboSpeciesFilter.SelectedItem?.ToString() ?? "Tất cả loài";
-
-            var filtered = SampleDataStore.Pets.Where(p =>
-                (species == "Tất cả loài" || p.Species == species) &&
-                (string.IsNullOrEmpty(keyword) ||
-                 p.Id.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                 p.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                 p.Breed.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                 SampleDataStore.GetOwnerName(p.OwnerId).Contains(keyword, StringComparison.OrdinalIgnoreCase)))
-                .ToList();
+            var filtered = _repository.Search(keyword, species);
 
             dgvPets.Columns.Clear();
             dgvPets.Columns.Add("Id", "Mã");
@@ -81,16 +74,11 @@ namespace PetHealthManagement.Forms.CustomerForms
             dgvPets.Columns["Owner"]!.FillWeight = 19;
             dgvPets.Columns["Status"]!.FillWeight = 14;
 
-            foreach (var p in filtered)
+            foreach (var row in filtered)
             {
-                dgvPets.Rows.Add(
-                    p.Id,
-                    p.Name,
-                    p.Species,
-                    p.Breed,
-                    $"{p.WeightKg:0.0} kg",
-                    SampleDataStore.GetOwnerName(p.OwnerId),
-                    p.Status);
+                var pet = row.Pet;
+                dgvPets.Rows.Add(pet.Id, pet.Name, pet.Species, pet.Breed,
+                    $"{pet.WeightKg:0.0} kg", row.OwnerName, pet.Status);
             }
 
             lblListTitle.Text = $"Danh sách thú cưng ({filtered.Count}) — Nhấp đúp để mở hồ sơ";
@@ -101,7 +89,9 @@ namespace PetHealthManagement.Forms.CustomerForms
         {
             if (_isLoadingGrid || dgvPets.CurrentRow == null) return;
             string? id = dgvPets.CurrentRow.Cells["Id"].Value?.ToString();
-            var pet = SampleDataStore.Pets.FirstOrDefault(p => p.Id == id);
+            if (string.IsNullOrWhiteSpace(id)) return;
+
+            var pet = _repository.GetById(id);
             if (pet == null) return;
 
             errProvider.Clear();
@@ -119,16 +109,13 @@ namespace PetHealthManagement.Forms.CustomerForms
             picPetAvatar.Invalidate();
         }
 
-        private void btnAddNew_Click(object? sender, EventArgs e)
-        {
-            PrepareNewEntry();
-        }
+        private void btnAddNew_Click(object? sender, EventArgs e) => PrepareNewEntry();
 
         private void PrepareNewEntry()
         {
             errProvider.Clear();
             dgvPets.ClearSelection();
-            txtId.Text = SampleDataStore.GenerateNextPetId();
+            txtId.Text = _repository.GenerateNextId();
             txtName.Clear();
             cboSpecies.SelectedIndex = 0;
             txtBreed.Clear();
@@ -147,7 +134,6 @@ namespace PetHealthManagement.Forms.CustomerForms
         {
             errProvider.Clear();
             bool valid = true;
-
             if (string.IsNullOrWhiteSpace(txtName.Text))
             {
                 errProvider.SetError(txtName, "Vui lòng nhập tên thú cưng.");
@@ -158,14 +144,16 @@ namespace PetHealthManagement.Forms.CustomerForms
                 errProvider.SetError(cboOwner, "Vui lòng chọn chủ nuôi.");
                 valid = false;
             }
+            if (dtpBirthDate.Value.Date > DateTime.Today)
+            {
+                errProvider.SetError(dtpBirthDate, "Ngày sinh không được ở tương lai.");
+                valid = false;
+            }
             if (!valid) return;
 
-            string ownerId = cboOwner.SelectedValue!.ToString()!;
-            var existing = SampleDataStore.Pets.FirstOrDefault(p => p.Id == txtId.Text.Trim());
-
-            if (existing == null)
+            try
             {
-                SampleDataStore.Pets.Add(new PetModel
+                _repository.Upsert(new PetModel
                 {
                     Id = txtId.Text.Trim(),
                     Name = txtName.Text.Trim(),
@@ -175,58 +163,53 @@ namespace PetHealthManagement.Forms.CustomerForms
                     BirthDate = dtpBirthDate.Value.Date,
                     WeightKg = nudWeight.Value,
                     Status = cboStatus.SelectedItem?.ToString() ?? "Đang theo dõi",
-                    OwnerId = ownerId,
+                    OwnerId = cboOwner.SelectedValue!.ToString()!,
                     Microchip = txtMicrochip.Text.Trim(),
                     Allergies = txtAllergies.Text.Trim()
                 });
+                SqliteDb.LoadAll();
+                LoadOwnersCombo();
+                BindGrid();
+                MessageBox.Show("Đã lưu thông tin thú cưng thành công.", "Thông báo",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-            else
+            catch (InvalidOperationException ex)
             {
-                existing.Name = txtName.Text.Trim();
-                existing.Species = cboSpecies.SelectedItem?.ToString() ?? "Chó";
-                existing.Breed = txtBreed.Text.Trim();
-                existing.Gender = cboGender.SelectedItem?.ToString() ?? "Đực";
-                existing.BirthDate = dtpBirthDate.Value.Date;
-                existing.WeightKg = nudWeight.Value;
-                existing.Status = cboStatus.SelectedItem?.ToString() ?? "Đang theo dõi";
-                existing.OwnerId = ownerId;
-                existing.Microchip = txtMicrochip.Text.Trim();
-                existing.Allergies = txtAllergies.Text.Trim();
+                MessageBox.Show(ex.Message, "Dữ liệu không hợp lệ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-
-            BindGrid();
-            MessageBox.Show("Đã lưu thông tin thú cưng thành công.", "Thông báo",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnDelete_Click(object? sender, EventArgs e)
         {
-            var existing = SampleDataStore.Pets.FirstOrDefault(p => p.Id == txtId.Text.Trim());
+            string id = txtId.Text.Trim();
+            var existing = _repository.GetById(id);
             if (existing == null) return;
 
             if (MessageBox.Show($"Xác nhận xóa hồ sơ thú cưng \"{existing.Name}\"?", "Xác nhận",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+
+            try
             {
-                SampleDataStore.Pets.Remove(existing);
+                _repository.Delete(id);
+                SqliteDb.LoadAll();
                 BindGrid();
                 PrepareNewEntry();
             }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Không thể xóa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
-        private void btnViewDetail_Click(object? sender, EventArgs e)
-        {
-            OpenSelectedPetDetail();
-        }
+        private void btnViewDetail_Click(object? sender, EventArgs e) => OpenSelectedPetDetail();
+
+        private void dgvPets_CellDoubleClick(object? sender, DataGridViewCellEventArgs e) => OpenSelectedPetDetail();
 
         private void OpenSelectedPetDetail()
         {
             string? petId = dgvPets.CurrentRow?.Cells["Id"].Value?.ToString();
-            if (string.IsNullOrEmpty(petId))
-            {
-                petId = SampleDataStore.Pets.FirstOrDefault()?.Id;
-            }
+            if (string.IsNullOrEmpty(petId)) petId = _repository.GetFirstId();
             if (string.IsNullOrEmpty(petId)) return;
-
             OpenPetDetailRequested?.Invoke(petId);
         }
 

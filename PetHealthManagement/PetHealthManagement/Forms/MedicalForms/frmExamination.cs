@@ -55,6 +55,8 @@ namespace PetHealthManagement.Forms.MedicalForms
                 $"Dị ứng / Lưu ý: {(string.IsNullOrWhiteSpace(pet.Allergies) ? "Không" : pet.Allergies)}";
         }
 
+        private void btnReset_Click(object? sender, EventArgs e) => PrepareNewExam();
+
         private void PrepareNewExam()
         {
             errProvider.Clear();

@@ -202,7 +202,7 @@ namespace PetHealthManagement.Forms.SystemForms
             pnlBarChart.Dock = DockStyle.Fill;
             pnlBarChart.Name = "pnlBarChart";
             pnlBarChart.Paint += pnlBarChart_Paint;
-            pnlBarChart.Resize += (_, _) => pnlBarChart.Invalidate();
+            pnlBarChart.Resize += pnlBarChart_Resize;
 
             // pnlScheduleCard
             pnlScheduleCard.Controls.Add(dgvAppointments);
@@ -254,7 +254,7 @@ namespace PetHealthManagement.Forms.SystemForms
             pnlGauge.Dock = DockStyle.Fill;
             pnlGauge.Name = "pnlGauge";
             pnlGauge.Paint += pnlGauge_Paint;
-            pnlGauge.Resize += (_, _) => pnlGauge.Invalidate();
+            pnlGauge.Resize += pnlGauge_Resize;
 
             // pnlLowStockCard
             pnlLowStockCard.Controls.Add(pnlLowStockList);

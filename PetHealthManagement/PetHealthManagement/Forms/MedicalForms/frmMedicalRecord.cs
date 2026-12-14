@@ -29,6 +29,8 @@ namespace PetHealthManagement.Forms.MedicalForms
             BindGrid();
         }
 
+        private void FilterChanged(object? sender, EventArgs e) => BindGrid();
+
         private void BindGrid()
         {
             _isLoading = true;

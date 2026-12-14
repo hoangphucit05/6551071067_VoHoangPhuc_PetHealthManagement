@@ -94,7 +94,7 @@ namespace PetHealthManagement.Forms.CustomerForms
             btnBackToPets.Location = new Point(866, 18);
             btnBackToPets.Size = new Size(142, 29);
             btnBackToPets.Text = "← Danh sách thú cưng";
-            btnBackToPets.Click += (_, _) => BackToPetListRequested?.Invoke();
+            btnBackToPets.Click += btnBackToPets_Click;
 
             // pnlBody
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);
@@ -223,7 +223,7 @@ namespace PetHealthManagement.Forms.CustomerForms
             tabWeight.Text = "Biểu đồ cân nặng";
             pnlWeightChart.Dock = DockStyle.Fill;
             pnlWeightChart.Paint += pnlWeightChart_Paint;
-            pnlWeightChart.Resize += (_, _) => pnlWeightChart.Invalidate();
+            pnlWeightChart.Resize += pnlWeightChart_Resize;
 
             tabPrescription.BackColor = Color.White;
             tabPrescription.Controls.Add(dgvPrescriptions);

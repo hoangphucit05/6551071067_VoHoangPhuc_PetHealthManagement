@@ -43,4 +43,9 @@ PetHealthManagement/PetHealthManagement/anh_form/
 /AGENTS.md
 /SESSION_LOG.md
 
+# Local SQLite database files
+*.db
+*.sqlite
+*.sqlite3
+
 

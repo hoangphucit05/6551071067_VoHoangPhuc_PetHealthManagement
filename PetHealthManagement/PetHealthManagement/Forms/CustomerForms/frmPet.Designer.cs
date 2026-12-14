@@ -151,7 +151,7 @@ namespace PetHealthManagement.Forms.CustomerForms
 
             dgvPets.Dock = DockStyle.Fill;
             dgvPets.SelectionChanged += dgvPets_SelectionChanged;
-            dgvPets.CellDoubleClick += (_, _) => OpenSelectedPetDetail();
+            dgvPets.CellDoubleClick += dgvPets_CellDoubleClick;
 
             // pnlFormCard
             pnlFormCard.AutoScroll = true;

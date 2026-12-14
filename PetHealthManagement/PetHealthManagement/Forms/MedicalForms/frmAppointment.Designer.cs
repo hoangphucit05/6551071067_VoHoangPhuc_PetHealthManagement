@@ -92,13 +92,13 @@ namespace PetHealthManagement.Forms.MedicalForms
             cboStatusFilter.Items.AddRange(new object[] { "Tất cả trạng thái", "Chờ khám", "Đang khám", "Hoàn thành", "Đã hủy" });
             cboStatusFilter.Location = new Point(734, 20);
             cboStatusFilter.Size = new Size(144, 24);
-            cboStatusFilter.SelectedIndexChanged += (_, _) => BindGrid();
+            cboStatusFilter.SelectedIndexChanged += FilterChanged;
 
             btnAddNew.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnAddNew.Location = new Point(888, 18);
             btnAddNew.Size = new Size(120, 29);
             btnAddNew.Text = "+ Đặt lịch mới";
-            btnAddNew.Click += (_, _) => PrepareNewEntry();
+            btnAddNew.Click += btnAddNew_Click;
 
             // pnlBody
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);
@@ -127,12 +127,12 @@ namespace PetHealthManagement.Forms.MedicalForms
 
             calAppointments.Location = new Point(0, 0);
             calAppointments.MaxSelectionCount = 1;
-            calAppointments.DateChanged += (_, _) => BindGrid();
+            calAppointments.DateChanged += calAppointments_DateChanged;
 
             chkFilterByDate.AutoSize = true;
             chkFilterByDate.Location = new Point(250, 12);
             chkFilterByDate.Text = "Chỉ hiển thị lịch hẹn theo ngày đã chọn";
-            chkFilterByDate.CheckedChanged += (_, _) => BindGrid();
+            chkFilterByDate.CheckedChanged += FilterChanged;
 
             lblListTitle.Dock = DockStyle.Top;
             lblListTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);

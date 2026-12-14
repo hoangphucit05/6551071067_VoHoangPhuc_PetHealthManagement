@@ -95,7 +95,7 @@ namespace PetHealthManagement.Forms.MedicalForms
             btnNew.Location = new Point(880, 18);
             btnNew.Size = new Size(128, 29);
             btnNew.Text = "+ Tạo đơn mới";
-            btnNew.Click += (_, _) => PrepareNewPrescription();
+            btnNew.Click += btnNew_Click;
 
             // pnlBody
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);

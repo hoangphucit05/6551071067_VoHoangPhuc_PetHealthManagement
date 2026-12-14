@@ -58,6 +58,8 @@ namespace PetHealthManagement.Forms.MedicalForms
             }
         }
 
+        private void btnNew_Click(object? sender, EventArgs e) => PrepareNewPrescription();
+
         private void PrepareNewPrescription()
         {
             errProvider.Clear();

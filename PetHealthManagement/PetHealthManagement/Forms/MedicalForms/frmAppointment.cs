@@ -93,6 +93,12 @@ namespace PetHealthManagement.Forms.MedicalForms
             txtNote.Text = appt.Note;
         }
 
+        private void FilterChanged(object? sender, EventArgs e) => BindGrid();
+
+        private void calAppointments_DateChanged(object? sender, DateRangeEventArgs e) => BindGrid();
+
+        private void btnAddNew_Click(object? sender, EventArgs e) => PrepareNewEntry();
+
         private void PrepareNewEntry()
         {
             errProvider.Clear();

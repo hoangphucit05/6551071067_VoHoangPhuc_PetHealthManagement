@@ -71,7 +71,7 @@ namespace PetHealthManagement.Forms.MedicalForms
             txtSearch.Location = new Point(450, 20);
             txtSearch.PlaceholderText = "Tìm mã BA, thú cưng, chẩn đoán...";
             txtSearch.Size = new Size(210, 25);
-            txtSearch.TextChanged += (_, _) => BindGrid();
+            txtSearch.TextChanged += FilterChanged;
 
             dtpFrom.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             dtpFrom.Format = DateTimePickerFormat.Short;
@@ -87,7 +87,7 @@ namespace PetHealthManagement.Forms.MedicalForms
             btnFilter.Location = new Point(908, 18);
             btnFilter.Size = new Size(100, 29);
             btnFilter.Text = "Lọc dữ liệu";
-            btnFilter.Click += (_, _) => BindGrid();
+            btnFilter.Click += FilterChanged;
 
             // pnlBody
             pnlBody.BackColor = Color.FromArgb(245, 247, 250);

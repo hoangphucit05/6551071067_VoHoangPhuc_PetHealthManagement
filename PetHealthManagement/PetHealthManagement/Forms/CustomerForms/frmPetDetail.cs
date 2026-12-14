@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using PetHealthManagement.Data;
 using PetHealthManagement.Models;
 using PetHealthManagement.Theme;
 
@@ -8,12 +9,14 @@ namespace PetHealthManagement.Forms.CustomerForms
     {
         private string _selectedPetId;
         private PetModel? _currentPet;
+        private readonly PetRepository _petRepository = new();
+        private readonly OwnerRepository _ownerRepository = new();
 
         public event Action? BackToPetListRequested;
 
         public frmPetDetail(string? petId = null)
         {
-            _selectedPetId = petId ?? SampleDataStore.Pets.FirstOrDefault()?.Id ?? string.Empty;
+            _selectedPetId = petId ?? string.Empty;
             InitializeComponent();
             ApplyTheme();
         }
@@ -33,11 +36,17 @@ namespace PetHealthManagement.Forms.CustomerForms
 
         private void frmPetDetail_Load(object? sender, EventArgs e)
         {
-            cboSelectPet.DataSource = SampleDataStore.Pets
+            var pets = _petRepository.GetAll();
+            cboSelectPet.DataSource = pets
                 .Select(p => new { p.Id, Display = $"{p.Name} ({p.Id}) - {p.Breed}" })
                 .ToList();
             cboSelectPet.DisplayMember = "Display";
             cboSelectPet.ValueMember = "Id";
+
+            if (string.IsNullOrEmpty(_selectedPetId) && pets.Count > 0)
+            {
+                _selectedPetId = pets[0].Id;
+            }
 
             if (!string.IsNullOrEmpty(_selectedPetId))
             {
@@ -46,6 +55,10 @@ namespace PetHealthManagement.Forms.CustomerForms
 
             LoadPetProfile();
         }
+
+        private void btnBackToPets_Click(object? sender, EventArgs e) => BackToPetListRequested?.Invoke();
+
+        private void pnlWeightChart_Resize(object? sender, EventArgs e) => pnlWeightChart.Invalidate();
 
         private void cboSelectPet_SelectedIndexChanged(object? sender, EventArgs e)
         {
@@ -58,8 +71,7 @@ namespace PetHealthManagement.Forms.CustomerForms
 
         private void LoadPetProfile()
         {
-            _currentPet = SampleDataStore.Pets.FirstOrDefault(p => p.Id == _selectedPetId)
-                          ?? SampleDataStore.Pets.FirstOrDefault();
+            _currentPet = _petRepository.GetById(_selectedPetId);
             if (_currentPet == null) return;
 
             int ageYears = Math.Max(0, DateTime.Today.Year - _currentPet.BirthDate.Year);
@@ -74,7 +86,7 @@ namespace PetHealthManagement.Forms.CustomerForms
                 ? $"Cảnh báo dị ứng: {_currentPet.Allergies}"
                 : "Tiền sử dị ứng: Không có ghi nhận";
 
-            var owner = SampleDataStore.Owners.FirstOrDefault(o => o.Id == _currentPet.OwnerId);
+            var owner = _ownerRepository.GetById(_currentPet.OwnerId);
             if (owner != null)
             {
                 lblOwnerName.Text = owner.FullName;

@@ -100,6 +100,10 @@ namespace PetHealthManagement.Forms.InventoryForms
             dtpExpiry.Value = m.ExpiryDate;
         }
 
+        private void FilterChanged(object? sender, EventArgs e) => BindGrid();
+
+        private void btnAddNew_Click(object? sender, EventArgs e) => PrepareNewEntry();
+
         private void PrepareNewEntry()
         {
             errProvider.Clear();

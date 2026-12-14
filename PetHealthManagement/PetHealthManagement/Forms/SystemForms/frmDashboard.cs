@@ -50,6 +50,10 @@ namespace PetHealthManagement.Forms.SystemForms
             LoadDashboardData();
         }
 
+        private void pnlBarChart_Resize(object? sender, EventArgs e) => pnlBarChart.Invalidate();
+
+        private void pnlGauge_Resize(object? sender, EventArgs e) => pnlGauge.Invalidate();
+
         private void LoadDashboardData()
         {
             string period = cboPeriod.SelectedItem?.ToString() ?? "Hôm nay";

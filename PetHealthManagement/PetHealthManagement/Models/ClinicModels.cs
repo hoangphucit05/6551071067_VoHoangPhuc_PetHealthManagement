@@ -138,6 +138,81 @@ namespace PetHealthManagement.Models
         public decimal TotalAmount => Items.Sum(i => i.LineTotal);
     }
 
+    public sealed class ServiceModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Group { get; set; } = "Khám bệnh";
+        public int DurationMinutes { get; set; } = 30;
+        public decimal Price { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public sealed class InvoiceItemModel
+    {
+        public string ItemName { get; set; } = string.Empty;
+        public string ItemType { get; set; } = "Dịch vụ";
+        public int Quantity { get; set; } = 1;
+        public decimal UnitPrice { get; set; }
+        public decimal LineTotal => Quantity * UnitPrice;
+    }
+
+    public sealed class InvoiceModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PetId { get; set; } = string.Empty;
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
+        public decimal DiscountPercent { get; set; }
+        public string Status { get; set; } = "Chưa thanh toán";
+        public List<InvoiceItemModel> Items { get; set; } = new();
+        public decimal SubTotal => Items.Sum(i => i.LineTotal);
+        public decimal FinalAmount => Math.Round(SubTotal * (1 - DiscountPercent / 100m), 0);
+    }
+
+    public sealed class PaymentModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string InvoiceId { get; set; } = string.Empty;
+        public DateTime PaidDate { get; set; } = DateTime.Now;
+        public string Method { get; set; } = "Tiền mặt";
+        public decimal AmountPaid { get; set; }
+        public string ReferenceCode { get; set; } = string.Empty;
+        public string Note { get; set; } = string.Empty;
+    }
+
+    public sealed class EmployeeModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string Department { get; set; } = "Lễ tân & CSKH";
+        public string Position { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public DateTime HireDate { get; set; } = DateTime.Today.AddYears(-1);
+        public string Status { get; set; } = "Đang làm việc";
+    }
+
+    public sealed class DoctorModel
+    {
+        public string Id { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string Specialty { get; set; } = "Nội khoa thú y";
+        public string LicenseNumber { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string WorkDays { get; set; } = "T2, T3, T4, T5, T6";
+        public int MonthlyCases { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public sealed class AccountModel
+    {
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = "123456";
+        public string EmployeeId { get; set; } = string.Empty;
+        public string Role { get; set; } = "Lễ tân";
+        public bool IsActive { get; set; } = true;
+        public List<string> Permissions { get; set; } = new();
+    }
+
     /// <summary>
     /// Kho dữ liệu mẫu dùng chung cho toàn bộ các form khi chưa nối CSDL.
     /// </summary>
@@ -252,6 +327,66 @@ namespace PetHealthManagement.Models
 
         public static List<ImportReceiptModel> ImportReceipts { get; } = new();
 
+        public static List<ServiceModel> Services { get; } = new()
+        {
+            new ServiceModel { Id = "DV001", Name = "Khám tổng quát", Group = "Khám bệnh", DurationMinutes = 30, Price = 150000m, IsActive = true },
+            new ServiceModel { Id = "DV002", Name = "Khám da liễu & Soi nấm", Group = "Khám bệnh", DurationMinutes = 30, Price = 200000m, IsActive = true },
+            new ServiceModel { Id = "DV003", Name = "Siêu âm ổ bụng", Group = "Cận lâm sàng", DurationMinutes = 25, Price = 350000m, IsActive = true },
+            new ServiceModel { Id = "DV004", Name = "Xét nghiệm máu (CBC)", Group = "Cận lâm sàng", DurationMinutes = 20, Price = 280000m, IsActive = true },
+            new ServiceModel { Id = "DV005", Name = "Tiêm phòng 7 bệnh", Group = "Tiêm phòng", DurationMinutes = 15, Price = 250000m, IsActive = true },
+            new ServiceModel { Id = "DV006", Name = "Tắm & Cắt tỉa Spa", Group = "Chăm sóc", DurationMinutes = 60, Price = 320000m, IsActive = true }
+        };
+
+        public static List<InvoiceModel> Invoices { get; } = new()
+        {
+            new InvoiceModel
+            {
+                Id = "HD001", PetId = "TC001", CreatedDate = DateTime.Today.AddDays(-2), DiscountPercent = 10, Status = "Đã thanh toán",
+                Items = new List<InvoiceItemModel>
+                {
+                    new() { ItemName = "Khám tổng quát", ItemType = "Dịch vụ", Quantity = 1, UnitPrice = 150000m },
+                    new() { ItemName = "Men tiêu hóa Bio-Pet", ItemType = "Thuốc", Quantity = 10, UnitPrice = 15000m }
+                }
+            },
+            new InvoiceModel
+            {
+                Id = "HD002", PetId = "TC002", CreatedDate = DateTime.Today, DiscountPercent = 0, Status = "Chưa thanh toán",
+                Items = new List<InvoiceItemModel>
+                {
+                    new() { ItemName = "Khám da liễu & Soi nấm", ItemType = "Dịch vụ", Quantity = 1, UnitPrice = 200000m },
+                    new() { ItemName = "Nhỏ tai Otibiotic", ItemType = "Thuốc", Quantity = 1, UnitPrice = 95000m }
+                }
+            }
+        };
+
+        public static List<PaymentModel> Payments { get; } = new()
+        {
+            new PaymentModel { Id = "TT001", InvoiceId = "HD001", PaidDate = DateTime.Today.AddDays(-2), Method = "Chuyển khoản", AmountPaid = 270000m, ReferenceCode = "VCB-991822", Note = "Thanh toán đủ" }
+        };
+
+        public static List<EmployeeModel> Employees { get; } = new()
+        {
+            new EmployeeModel { Id = "NV001", FullName = "Nguyễn Minh Anh", Department = "Ban Giám đốc", Position = "Quản lý phòng khám", Phone = "0901112233", HireDate = new DateTime(2022, 1, 10), Status = "Đang làm việc" },
+            new EmployeeModel { Id = "NV002", FullName = "BS. Trần Hoàng Nam", Department = "Bác sĩ thú y", Position = "Bác sĩ trưởng", Phone = "0902223344", HireDate = new DateTime(2022, 6, 15), Status = "Đang làm việc" },
+            new EmployeeModel { Id = "NV003", FullName = "BS. Lê Thị Thảo", Department = "Bác sĩ thú y", Position = "Bác sĩ điều trị", Phone = "0903334455", HireDate = new DateTime(2023, 3, 1), Status = "Đang làm việc" },
+            new EmployeeModel { Id = "NV004", FullName = "Lê Thu Hà", Department = "Lễ tân & CSKH", Position = "Lễ tân", Phone = "0904445566", HireDate = new DateTime(2024, 2, 12), Status = "Đang làm việc" },
+            new EmployeeModel { Id = "NV005", FullName = "Phạm Văn Đức", Department = "Dược & Kho", Position = "Thủ kho thuốc", Phone = "0905556677", HireDate = new DateTime(2023, 9, 20), Status = "Đang làm việc" }
+        };
+
+        public static List<DoctorModel> DoctorProfiles { get; } = new()
+        {
+            new DoctorModel { Id = "BS001", FullName = "BS. Trần Hoàng Nam", Specialty = "Nội khoa & Tiêm phòng", LicenseNumber = "CCHN-TY-1024", Phone = "0902223344", WorkDays = "T2, T3, T4, T5, T6", MonthlyCases = 68, IsActive = true },
+            new DoctorModel { Id = "BS002", FullName = "BS. Lê Thị Thảo", Specialty = "Da liễu & Ngoại khoa", LicenseNumber = "CCHN-TY-1189", Phone = "0903334455", WorkDays = "T2, T4, T6, T7", MonthlyCases = 54, IsActive = true },
+            new DoctorModel { Id = "BS003", FullName = "BS. Phạm Quốc Huy", Specialty = "Chẩn đoán hình ảnh", LicenseNumber = "CCHN-TY-1305", Phone = "0906667788", WorkDays = "T3, T5, T7, CN", MonthlyCases = 41, IsActive = true }
+        };
+
+        public static List<AccountModel> Accounts { get; } = new()
+        {
+            new AccountModel { Username = "admin", EmployeeId = "NV001", Role = "Quản trị viên", IsActive = true, Permissions = new List<string> { "Hệ thống", "Khách hàng & Thú cưng", "Khám chữa bệnh", "Thuốc & Kho", "Tài chính", "Quản trị & Báo cáo" } },
+            new AccountModel { Username = "bacsi", EmployeeId = "NV002", Role = "Bác sĩ thú y", IsActive = true, Permissions = new List<string> { "Khách hàng & Thú cưng", "Khám chữa bệnh" } },
+            new AccountModel { Username = "letan", EmployeeId = "NV004", Role = "Lễ tân", IsActive = true, Permissions = new List<string> { "Khách hàng & Thú cưng", "Tài chính" } }
+        };
+
         public static string GetOwnerName(string ownerId) =>
             Owners.FirstOrDefault(o => o.Id == ownerId)?.FullName ?? "Chưa xác định";
 
@@ -277,5 +412,12 @@ namespace PetHealthManagement.Models
         public static string GenerateNextImportId() => $"PN{ImportReceipts.Count + 1:D3}";
         public static string GetCategoryName(string catId) =>
             MedicineCategories.FirstOrDefault(c => c.Id == catId)?.Name ?? "Chưa phân loại";
+        public static string GenerateNextServiceId() => $"DV{Services.Count + 1:D3}";
+        public static string GenerateNextInvoiceId() => $"HD{Invoices.Count + 1:D3}";
+        public static string GenerateNextPaymentId() => $"TT{Payments.Count + 1:D3}";
+        public static string GenerateNextEmployeeId() => $"NV{Employees.Count + 1:D3}";
+        public static string GenerateNextDoctorId() => $"BS{DoctorProfiles.Count + 1:D3}";
+        public static string GetEmployeeName(string empId) =>
+            Employees.FirstOrDefault(e => e.Id == empId)?.FullName ?? "Chưa xác định";
     }
 }

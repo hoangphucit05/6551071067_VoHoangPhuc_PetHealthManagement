@@ -1,3 +1,4 @@
+using PetHealthManagement.Data;
 using PetHealthManagement.Forms.SystemForms;
 
 namespace PetHealthManagement
@@ -11,6 +12,7 @@ namespace PetHealthManagement
         static void Main()
         {
             ApplicationConfiguration.Initialize();
+            SqliteDb.Initialize();
 
             while (true)
             {

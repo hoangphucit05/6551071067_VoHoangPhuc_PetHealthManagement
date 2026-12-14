@@ -1,5 +1,9 @@
 using System.Drawing.Drawing2D;
+using PetHealthManagement.Data;
+using PetHealthManagement.Forms.AdminForms;
 using PetHealthManagement.Forms.CustomerForms;
+using PetHealthManagement.Forms.FinanceForms;
+using PetHealthManagement.Forms.InventoryForms;
 using PetHealthManagement.Forms.MedicalForms;
 using PetHealthManagement.Models;
 using PetHealthManagement.Theme;
@@ -9,6 +13,16 @@ namespace PetHealthManagement.Forms.SystemForms
     public partial class frmMain : Form
     {
         private readonly List<Button> _menuButtons = new();
+        private readonly Dictionary<string, List<Button>> _groupButtons = new();
+        private readonly Dictionary<string, Label> _groupHeaders = new();
+        private readonly HashSet<string> _collapsedGroups = new();
+        private Panel _pnlMenuHost = null!;
+        private Panel _pnlScrollTrack = null!;
+        private int _menuScrollOffset;
+        private bool _isDraggingThumb;
+        private int _dragStartY;
+        private int _dragStartOffset;
+        private bool _isHoveringTrack;
         private Button? _activeButton;
         private Form? _currentChildForm;
 
@@ -51,6 +65,7 @@ namespace PetHealthManagement.Forms.SystemForms
             InitializeComponent();
             AppTheme.ApplyHeaderBorder(pnlTopBar);
             BuildSidebarMenu();
+            FormClosing += (_, _) => SqliteDb.SaveAll();
         }
 
         private void frmMain_Load(object? sender, EventArgs e)
@@ -69,43 +84,202 @@ namespace PetHealthManagement.Forms.SystemForms
         private void BuildSidebarMenu()
         {
             pnlMenu.SuspendLayout();
+            pnlMenu.AutoScroll = false;
             pnlMenu.Controls.Clear();
             _menuButtons.Clear();
+            _groupButtons.Clear();
+            _groupHeaders.Clear();
 
-            // Thêm theo thứ tự ngược để Dock = Top xếp từ trên xuống dưới
-            var grouped = NavigationItems.GroupBy(x => x.Group).Reverse();
-            foreach (var group in grouped)
+            _pnlMenuHost = new Panel
             {
-                foreach (var item in group.Reverse())
-                {
-                    var btn = new Button
-                    {
-                        Dock = DockStyle.Top,
-                        Height = 38,
-                        Text = $"  {item.Label}",
-                        Tag = item,
-                        Name = $"nav_{item.Key}"
-                    };
-                    AppTheme.StyleSidebarButton(btn, false);
-                    btn.Click += MenuButton_Click;
-                    pnlMenu.Controls.Add(btn);
-                    _menuButtons.Add(btn);
-                }
+                Location = new Point(0, 0),
+                Width = pnlMenu.ClientSize.Width - 8,
+                BackColor = AppTheme.SidebarBg
+            };
 
+            _pnlScrollTrack = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 8,
+                BackColor = AppTheme.SidebarBg,
+                Cursor = Cursors.Hand
+            };
+            _pnlScrollTrack.Paint += PnlScrollTrack_Paint;
+            _pnlScrollTrack.MouseEnter += (_, _) => { _isHoveringTrack = true; _pnlScrollTrack.Invalidate(); };
+            _pnlScrollTrack.MouseLeave += (_, _) => { _isHoveringTrack = false; _pnlScrollTrack.Invalidate(); };
+            _pnlScrollTrack.MouseDown += PnlScrollTrack_MouseDown;
+            _pnlScrollTrack.MouseMove += PnlScrollTrack_MouseMove;
+            _pnlScrollTrack.MouseUp += (_, _) => _isDraggingThumb = false;
+
+            pnlMenu.Controls.Add(_pnlMenuHost);
+            pnlMenu.Controls.Add(_pnlScrollTrack);
+            pnlMenu.Resize += (_, _) => LayoutSidebarMenu();
+            pnlMenu.MouseWheel += Sidebar_MouseWheel;
+            _pnlMenuHost.MouseWheel += Sidebar_MouseWheel;
+
+            foreach (var group in NavigationItems.GroupBy(x => x.Group))
+            {
+                string groupName = group.Key;
                 var lblGroup = new Label
                 {
-                    Dock = DockStyle.Top,
-                    Height = 28,
-                    Text = group.Key,
+                    Height = 30,
+                    Text = $"▾  {groupName}",
                     Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                     ForeColor = AppTheme.SidebarGroupText,
                     Padding = new Padding(14, 10, 0, 2),
-                    BackColor = AppTheme.SidebarBg
+                    BackColor = AppTheme.SidebarBg,
+                    UseMnemonic = false,
+                    Cursor = Cursors.Hand,
+                    Tag = groupName
                 };
-                pnlMenu.Controls.Add(lblGroup);
+                lblGroup.Click += (_, _) => ToggleGroup(groupName);
+                lblGroup.MouseWheel += Sidebar_MouseWheel;
+                _pnlMenuHost.Controls.Add(lblGroup);
+                _groupHeaders[groupName] = lblGroup;
+
+                var list = new List<Button>();
+                foreach (var item in group)
+                {
+                    var btn = new Button
+                    {
+                        Height = 36,
+                        Text = $"  {item.Label}",
+                        Tag = item,
+                        Name = $"nav_{item.Key}",
+                        UseMnemonic = false
+                    };
+                    AppTheme.StyleSidebarButton(btn, false);
+                    btn.Click += MenuButton_Click;
+                    btn.MouseWheel += Sidebar_MouseWheel;
+                    _pnlMenuHost.Controls.Add(btn);
+                    _menuButtons.Add(btn);
+                    list.Add(btn);
+                }
+                _groupButtons[groupName] = list;
             }
 
+            LayoutSidebarMenu();
             pnlMenu.ResumeLayout();
+        }
+
+        private void ToggleGroup(string groupName)
+        {
+            if (!_collapsedGroups.Add(groupName))
+            {
+                _collapsedGroups.Remove(groupName);
+            }
+            LayoutSidebarMenu();
+        }
+
+        private void LayoutSidebarMenu()
+        {
+            if (_pnlMenuHost == null) return;
+
+            int width = Math.Max(100, pnlMenu.ClientSize.Width - _pnlScrollTrack.Width);
+            _pnlMenuHost.Width = width;
+
+            int y = 6;
+            foreach (var kv in _groupHeaders)
+            {
+                string groupName = kv.Key;
+                Label header = kv.Value;
+                bool collapsed = _collapsedGroups.Contains(groupName);
+                header.Text = $"{(collapsed ? "▸" : "▾")}  {groupName}";
+                header.SetBounds(0, y, width, 30);
+                y += 30;
+
+                foreach (var btn in _groupButtons[groupName])
+                {
+                    btn.Visible = !collapsed;
+                    if (!collapsed)
+                    {
+                        btn.SetBounds(0, y, width, 36);
+                        y += 36;
+                    }
+                }
+            }
+
+            _pnlMenuHost.Height = y + 10;
+            ClampMenuScroll();
+        }
+
+        private void Sidebar_MouseWheel(object? sender, MouseEventArgs e)
+        {
+            int step = e.Delta > 0 ? -42 : 42;
+            _menuScrollOffset += step;
+            ClampMenuScroll();
+        }
+
+        private void ClampMenuScroll()
+        {
+            int maxOffset = Math.Max(0, _pnlMenuHost.Height - pnlMenu.ClientSize.Height);
+            _menuScrollOffset = Math.Clamp(_menuScrollOffset, 0, maxOffset);
+            _pnlMenuHost.Top = -_menuScrollOffset;
+            _pnlScrollTrack.Visible = maxOffset > 0;
+            _pnlScrollTrack.Invalidate();
+        }
+
+        private (int ThumbTop, int ThumbHeight, int MaxOffset) GetThumbMetrics()
+        {
+            int trackH = Math.Max(1, _pnlScrollTrack.Height);
+            int contentH = Math.Max(1, _pnlMenuHost.Height);
+            int viewH = Math.Max(1, pnlMenu.ClientSize.Height);
+            int maxOffset = Math.Max(1, contentH - viewH);
+
+            int thumbH = Math.Max(32, (int)(trackH * (viewH / (float)contentH)));
+            int travel = Math.Max(1, trackH - thumbH);
+            int thumbTop = (int)(travel * (_menuScrollOffset / (float)maxOffset));
+            return (thumbTop, thumbH, maxOffset);
+        }
+
+        private void PnlScrollTrack_Paint(object? sender, PaintEventArgs e)
+        {
+            if (_pnlMenuHost.Height <= pnlMenu.ClientSize.Height) return;
+            var (thumbTop, thumbH, _) = GetThumbMetrics();
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Color thumbColor = (_isHoveringTrack || _isDraggingThumb)
+                ? AppTheme.Primary
+                : Color.FromArgb(65, 90, 119);
+            using var brush = new SolidBrush(thumbColor);
+            using var path = new GraphicsPath();
+            var rect = new Rectangle(2, thumbTop + 2, 4, Math.Max(16, thumbH - 4));
+            int r = 2;
+            path.AddArc(rect.X, rect.Y, r * 2, r * 2, 180, 90);
+            path.AddArc(rect.Right - r * 2, rect.Y, r * 2, r * 2, 270, 90);
+            path.AddArc(rect.Right - r * 2, rect.Bottom - r * 2, r * 2, r * 2, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - r * 2, r * 2, r * 2, 90, 90);
+            path.CloseFigure();
+            e.Graphics.FillPath(brush, path);
+        }
+
+        private void PnlScrollTrack_MouseDown(object? sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            var (thumbTop, thumbH, maxOffset) = GetThumbMetrics();
+            if (e.Y >= thumbTop && e.Y <= thumbTop + thumbH)
+            {
+                _isDraggingThumb = true;
+                _dragStartY = e.Y;
+                _dragStartOffset = _menuScrollOffset;
+            }
+            else
+            {
+                int travel = Math.Max(1, _pnlScrollTrack.Height - thumbH);
+                float ratio = Math.Clamp((e.Y - thumbH / 2f) / travel, 0f, 1f);
+                _menuScrollOffset = (int)(ratio * maxOffset);
+                ClampMenuScroll();
+            }
+        }
+
+        private void PnlScrollTrack_MouseMove(object? sender, MouseEventArgs e)
+        {
+            if (!_isDraggingThumb) return;
+            var (_, thumbH, maxOffset) = GetThumbMetrics();
+            int travel = Math.Max(1, _pnlScrollTrack.Height - thumbH);
+            int deltaY = e.Y - _dragStartY;
+            _menuScrollOffset = _dragStartOffset + (int)(deltaY * (maxOffset / (float)travel));
+            ClampMenuScroll();
         }
 
         private void MenuButton_Click(object? sender, EventArgs e)
@@ -120,6 +294,11 @@ namespace PetHealthManagement.Forms.SystemForms
         {
             var targetBtn = _menuButtons.FirstOrDefault(b => b.Tag is NavItem item && item.Key == formKey);
             if (targetBtn?.Tag is not NavItem navItem) return;
+
+            if (_collapsedGroups.Remove(navItem.Group))
+            {
+                LayoutSidebarMenu();
+            }
 
             if (_activeButton != null)
             {
@@ -141,10 +320,36 @@ namespace PetHealthManagement.Forms.SystemForms
                 "frmMedicalRecord" => new frmMedicalRecord(),
                 "frmVaccination" => new frmVaccination(),
                 "frmPrescription" => new frmPrescription(contextId),
+                "frmCategoryMedicine" => new frmCategoryMedicine(),
+                "frmSupplier" => new frmSupplier(),
+                "frmMedicine" => new frmMedicine(),
+                "frmImportMedicine" => new frmImportMedicine(),
+                "frmInventory" => CreateInventoryForm(),
+                "frmService" => new frmService(),
+                "frmInvoice" => CreateInvoiceForm(),
+                "frmPayment" => new frmPayment(contextId),
+                "frmEmployee" => new frmEmployee(),
+                "frmDoctor" => new frmDoctor(),
+                "frmAccount" => new frmAccount(),
+                "frmReport" => new frmReport(),
                 _ => CreateModulePlaceholder(navItem)
             };
 
             OpenChildForm(nextForm);
+        }
+
+        private Form CreateInvoiceForm()
+        {
+            var form = new frmInvoice();
+            form.OpenPaymentRequested += invoiceId => NavigateTo("frmPayment", invoiceId);
+            return form;
+        }
+
+        private Form CreateInventoryForm()
+        {
+            var form = new frmInventory();
+            form.OpenImportRequested += () => NavigateTo("frmImportMedicine");
+            return form;
         }
 
         private Form CreateAppointmentForm()
@@ -179,6 +384,7 @@ namespace PetHealthManagement.Forms.SystemForms
         {
             if (_currentChildForm != null)
             {
+                SqliteDb.SaveAll();
                 _currentChildForm.Close();
                 _currentChildForm.Dispose();
             }

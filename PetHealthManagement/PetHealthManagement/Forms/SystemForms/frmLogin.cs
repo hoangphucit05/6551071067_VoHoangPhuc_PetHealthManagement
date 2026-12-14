@@ -6,14 +6,6 @@ namespace PetHealthManagement.Forms.SystemForms
 {
     public partial class frmLogin : Form
     {
-        private static readonly Dictionary<string, (string Password, string FullName, string Role)> DemoAccounts =
-            new(StringComparer.OrdinalIgnoreCase)
-            {
-                ["admin"] = ("123456", "Nguyễn Minh Anh", "Quản trị viên"),
-                ["bacsi"] = ("123456", "BS. Trần Hoàng Nam", "Bác sĩ thú y"),
-                ["letan"] = ("123456", "Lê Thu Hà", "Lễ tân")
-            };
-
         public frmLogin()
         {
             InitializeComponent();
@@ -52,7 +44,10 @@ namespace PetHealthManagement.Forms.SystemForms
             }
             if (!isValid) return;
 
-            if (!DemoAccounts.TryGetValue(username, out var account) || account.Password != password)
+            var account = SampleDataStore.Accounts.FirstOrDefault(a =>
+                a.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+
+            if (account == null || account.Password != password)
             {
                 MessageBox.Show(
                     "Tên đăng nhập hoặc mật khẩu không đúng.\nVui lòng thử lại (ví dụ: admin / 123456).",
@@ -64,7 +59,18 @@ namespace PetHealthManagement.Forms.SystemForms
                 return;
             }
 
-            UserSession.SignIn(username, account.FullName, account.Role);
+            if (!account.IsActive)
+            {
+                MessageBox.Show(
+                    "Tài khoản này đang bị khóa. Vui lòng liên hệ quản trị viên.",
+                    "Tài khoản bị khóa",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            string fullName = SampleDataStore.GetEmployeeName(account.EmployeeId);
+            UserSession.SignIn(account.Username, fullName, account.Role);
             DialogResult = DialogResult.OK;
             Close();
         }
